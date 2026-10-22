@@ -3,7 +3,7 @@ id: miniweed-tunnel
 name: Tunnel
 tagline: Expose your services to the world without touching your router
 category: networking
-version: "1.7.1"
+version: "1.7.2"
 icon: https://raw.githubusercontent.com/miniweed/umbrel-app-store/main/miniweed-tunnel/icon.svg
 port: 3016
 description: >-
@@ -34,6 +34,12 @@ repo: https://github.com/miniweed/umbrel-app-store
 support: https://github.com/miniweed/umbrel-app-store/issues
 gallery: []
 releaseNotes: >-
+  Security update: the web image moves from Node.js 20 (end of life, no fix
+  available) to Node.js 24.22.1, which fixes the Node.js October 2026 security
+  releases (including a remote code execution bug in the Brotli decoder and two
+  TLS hostname verification bypasses). No functional changes.
+
+
   Fixes the home screen widget, which showed dashes instead of the tunnel status
   since 1.7.0 (the widget response was missing the refresh interval umbrelOS
   expects).
