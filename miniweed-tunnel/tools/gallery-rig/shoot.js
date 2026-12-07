@@ -52,7 +52,7 @@ async function openTab(page, label) {
   console.log('02-configuration OK');
 
   // ── Sembrar config vía API (sin toasts en la UI) ──
-  const keys = await api('GET', '/api/keygen');
+  const keys = await api('POST', '/api/keygen');
   console.log('keygen pub:', keys.publicKey);
   const saved = await api('POST', '/api/config', {
     vpsIp: '203.0.113.7',

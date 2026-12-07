@@ -28,6 +28,7 @@ const {
 } = require('./lib/generators');
 const { seal, open, isSealed, canOpenWith } = require('./lib/cryptobox');
 const audit = require('./lib/audit');
+const { pinnedLookup } = require('./lib/pinned-lookup');
 
 const {
   DATA_DIR,
@@ -311,6 +312,9 @@ function parseCookies(header) {
   return out;
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const CSRF_HEADER = 'x-tunnel-request';
+
 function requireAuth(req, res, next) {
   if (!ADMIN_TOKEN) return res.status(503).json({ error: 'Server not ready' });
   const expected = Buffer.from(ADMIN_TOKEN);
@@ -319,7 +323,17 @@ function requireAuth(req, res, next) {
     try { return crypto.timingSafeEqual(Buffer.from(raw), expected); } catch { return false; }
   };
   if (check(req.headers['x-tunnel-api-token'])) return next();
-  if (check(parseCookies(req.headers.cookie || '')._t)) return next();
+  if (check(parseCookies(req.headers.cookie || '')._t)) {
+    // Cookies are not isolated by port: the browser also sends `_t` (same
+    // site) to requests made by a page from another app on the same host. A
+    // state-changing request authenticated by cookie must therefore carry a
+    // custom header, which a cross-origin page can only add after a CORS
+    // preflight that this server never approves.
+    if (!SAFE_METHODS.has(req.method) && req.headers[CSRF_HEADER] !== '1') {
+      return res.status(403).json({ error: 'Missing request header' });
+    }
+    return next();
+  }
   return res.status(401).json({ error: 'Not authenticated' });
 }
 
@@ -583,7 +597,7 @@ function probeServiceTarget(target, timeoutMs = 4000) {
           method: 'GET',
           timeout: timeoutMs,
           // Pins the already-validated IP: prevents a second lookup (rebinding) from pointing elsewhere.
-          lookup: (_host, _opts, cb) => cb(null, pinned.address, pinned.family),
+          lookup: pinnedLookup(pinned.address, pinned.family),
           servername: hostname,
           // Internal services often use self-signed certs; the probe only measures reachability.
           rejectUnauthorized: false
@@ -890,7 +904,7 @@ app.post('/api/config', requireAuth, async (req, res) => {
 
 // ── tunnel endpoints ─────────────────────────────────────────────────────────
 
-app.get('/api/keygen', requireAuth, asyncHandler(async (req, res) => {
+app.post('/api/keygen', requireAuth, asyncHandler(async (req, res) => {
   let keys;
   try {
     keys = await wgApi('/keygen');

@@ -17,8 +17,8 @@ widget fetch, the UI/API keep requiring `app_proxy` (sticky detection: has
 `three-stats` home-screen widget backed by an unauthenticated, secret-free
 `/api/widget` endpoint (`1.7.1` fixes its response: umbreld requires a
 `refresh` field in the body, without it the widget rendered dashes), and
-`backupIgnore` for regenerable data (LE certs + health snapshots). The submission manifest keeps `port: 3019` (unique in the
-official store — 3016 is taken by ChainForensics there; the community-store
+`backupIgnore` for regenerable data (LE certs + health snapshots). The submission manifest uses `port: 3026` (unique in the
+official store — 3016 is taken by ChainForensics and 3019 by another app there; the community-store
 manifest stays on 3016 so existing users keep their URL; the container port
 `APP_PORT` is 3016 in both). Aligns `exports.sh` with Umbrel's standard
 `derive_entropy` helper.
@@ -41,7 +41,7 @@ manifest stays on 3016 so existing users keep their URL; the container port
       with `.gitkeep`
 - [x] `app_proxy` uses framework defaults (Umbrel auth is enabled by default;
       `PROXY_AUTH_ADD` is not set)
-- [x] Manifest (`umbrel-app.yml`) with `version: "1.7.2"`, `gallery: []`,
+- [x] Manifest (`umbrel-app.yml`) with `version: "1.7.3"`, `gallery: []`,
       `releaseNotes: ""`, `backupIgnore`, `submitter`, `submission`
 - [x] `docker-compose.yml` with all images pinned by multi-arch digest
 - [x] App tested end-to-end on real umbrelOS (tunnel + HTTPS working), plus
@@ -53,8 +53,8 @@ manifest stays on 3016 so existing users keep their URL; the container port
 
 ## Image digests (verify against ghcr.io before re-pinning)
 
-- `ghcr.io/miniweed/umbrel-tunnel-web:1.7.2` (rebuild + repin before pushing the PR update)
-  `sha256:c618544ecd3d6fc52c9f6afcb7ea145ac4c9ec5cabbe8b27db3885366dbadf68`
+- `ghcr.io/miniweed/umbrel-tunnel-web:1.7.3` (rebuild + repin before pushing the PR update)
+  `<TBD — publish-images.yml will produce it on the next version bump>`
 - `ghcr.io/miniweed/umbrel-tunnel-wg:1.0.6` (unchanged)
   `sha256:22fbcbc01c31ec70c623ac670f195353c5fa37525ccecb18be86d9df2ed87469`
 - `caddy:2.8-alpine` (unchanged)
@@ -69,8 +69,9 @@ bump. Digest re-pin commits still use `[skip ci]` to save a no-op CI run.
 - `umbrel-app.yml` → `./umbrel-app.yml` from this folder
 - `docker-compose.yml` → `./docker-compose.yml` from this folder
 - `exports.sh` → `../../exports.sh` (derives `TUNNEL_WG_TOKEN` via `derive_entropy`)
-- `data/.gitkeep`, `data/wg/.gitkeep`, `caddy/data/.gitkeep`,
-  `caddy/config/.gitkeep` (bind-mount dirs)
+- `data/.gitkeep`, `data/wg/.gitkeep`, `data/caddy/data/.gitkeep`,
+  `data/caddy/config/.gitkeep` (bind-mount dirs; the submission keeps Caddy
+  under `data/` for `storage: dataRoot: data`)
 
 ## Updating the PR branch
 

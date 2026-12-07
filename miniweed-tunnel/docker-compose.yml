@@ -25,7 +25,7 @@ services:
     environment:
       - DATA_DIR=/data
       - CADDYFILE_PATH=/caddy-data/Caddyfile
-      - WG_API_HOST=wg
+      - WG_API_HOST=miniweed-tunnel_wg_1
       - WG_API_TOKEN=${TUNNEL_WG_TOKEN}
       - PORT=3016
       - APP_SEED=${APP_SEED}

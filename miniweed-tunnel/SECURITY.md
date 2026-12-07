@@ -40,6 +40,13 @@ never touches that machine itself. The script:
   (secret-free); the UI and API still require `app_proxy`. Detection is sticky
   (has `app_proxy` resolved since boot), so an `app_proxy` restart or a DNS hiccup
   never downgrades the gate.
+- CSRF: the admin cookie is `HttpOnly; SameSite=Strict`, but cookies are not
+  isolated by port, so a page from another app on the same host is still
+  same-site. Every state-changing endpoint (`POST /api/config`,
+  `POST /api/keygen`, `POST /api/health/refresh`) is POST-only and, when
+  authenticated by cookie, requires the `X-Tunnel-Request: 1` header, which a
+  cross-origin page cannot send without a CORS preflight the server never
+  approves.
 - The API never returns the WireGuard private key or the preshared key; both are
   masked and only consumed server-side when generating the VPS script.
 

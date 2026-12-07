@@ -11,6 +11,8 @@ export async function apiFetch(pathname, options = {}) {
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        // Required by the server on state-changing requests (CSRF defense).
+        'X-Tunnel-Request': '1',
         ...(options.headers || {})
       }
     });
@@ -80,7 +82,7 @@ export function getStatus() {
 
 /** @returns {Promise<KeygenResponse>} */
 export function keygen() {
-  return getJson('/api/keygen');
+  return requestJson('/api/keygen', { method: 'POST' });
 }
 
 /**

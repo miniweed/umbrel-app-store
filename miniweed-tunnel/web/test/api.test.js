@@ -487,6 +487,25 @@ describe('api hardening', () => {
     expect(appCsp).not.toContain("script-src 'self' 'unsafe-inline'");
   });
 
+  test('VPS script filters IPv6 too once ufw is disabled', () => {
+    const mod = require('../server');
+    const script = mod._internals.generateVpsScript(
+      { publicKey: 'A'.repeat(43) + '=' },
+      { id: 'vps-a', name: 'A', ip: '203.0.113.7', port: 51820 }
+    );
+    expect(script).toContain('ufw disable');
+    expect(script).toContain('autosave_v6 boolean true');
+    expect(script).toContain('ip6tables -w -A INPUT -p tcp --dport "$SSH_PORT" -j ACCEPT');
+    expect(script).toContain('ip6tables -w -P INPUT DROP');
+    expect(script).toContain('ip6tables -w -P FORWARD DROP');
+    expect(script).toContain('ip6tables-save > /etc/iptables/rules.v6');
+    // Backed up and restored by the 120 s rollback guard like IPv4.
+    expect(script).toContain('ip6tables-save > "/root/miniweed-backups/ip6tables-before-$BACKUP_TS.rules"');
+    expect(script).toContain('ip6tables-restore < "$LATEST_V6"');
+    // v6 rules are applied before netfilter-persistent reloads the saved files.
+    expect(script.indexOf('rules.v6')).toBeLessThan(script.indexOf('systemctl restart netfilter-persistent'));
+  });
+
   test('VPS script generator sanitizes invalid tunnel IPs (M4 defense in depth)', () => {
     const mod = require('../server');
     const script = mod._internals.generateVpsScript(
@@ -857,6 +876,39 @@ describe('api hardening', () => {
       'x-tunnel-api-token': token
     });
     expect(authedHealth.status).toBe(200);
+  });
+
+  test('state-changing requests authenticated by cookie need the X-Tunnel-Request header (CSRF)', async () => {
+    const cookie = { Cookie: `_t=${token}`, 'Content-Type': 'application/json' };
+    // A cross-origin page on another port of the same host gets the cookie
+    // sent along, but cannot add a custom header without a CORS preflight.
+    for (const p of ['/api/keygen', '/api/health/refresh', '/api/config']) {
+      const r = await req(port, 'POST', p, JSON.stringify({}), cookie);
+      expect(r.status).toBe(403);
+    }
+    const refreshed = await req(port, 'POST', '/api/health/refresh', null, {
+      ...cookie, 'X-Tunnel-Request': '1'
+    });
+    expect(refreshed.status).toBe(200);
+    // Reads with the cookie alone keep working.
+    const health = await req(port, 'GET', '/api/health', null, { Cookie: `_t=${token}` });
+    expect(health.status).toBe(200);
+    // The wrong cookie is still 401, header or not.
+    const bad = await req(port, 'POST', '/api/health/refresh', null, {
+      Cookie: '_t=nope', 'X-Tunnel-Request': '1'
+    });
+    expect(bad.status).toBe(401);
+  });
+
+  test('keygen is POST-only', async () => {
+    const viaGet = await req(port, 'GET', '/api/keygen', null, { 'x-tunnel-api-token': token });
+    expect(viaGet.status).toBe(404);
+    // Past auth and CSRF checks it reaches the handler (wg-api is not running
+    // in tests, so 503 is the expected answer).
+    const viaPost = await req(port, 'POST', '/api/keygen', null, {
+      Cookie: `_t=${token}`, 'X-Tunnel-Request': '1'
+    });
+    expect(viaPost.status).toBe(503);
   });
 
   test('audit endpoint tolerates corrupted log lines', async () => {

@@ -3,7 +3,7 @@ id: miniweed-tunnel
 name: Tunnel
 tagline: Expose your services to the world without touching your router
 category: networking
-version: "1.7.2"
+version: "1.7.3"
 icon: https://raw.githubusercontent.com/miniweed/umbrel-app-store/main/miniweed-tunnel/icon.svg
 port: 3016
 description: >-
@@ -34,6 +34,14 @@ repo: https://github.com/miniweed/umbrel-app-store
 support: https://github.com/miniweed/umbrel-app-store/issues
 gallery: []
 releaseNotes: >-
+  Security and reliability update. The VPS setup script now also filters IPv6
+  (previously only IPv4 was firewalled, so a VPS with IPv6 was left open on v6):
+  run the script on your VPS again to apply it. Key generation is now protected
+  against requests from other apps' pages, and health checks for services added
+  by hostname (for example http://uptime-kuma_server_1:3001) no longer fail with
+  "Invalid IP address".
+
+
   Security update: the web image moves from Node.js 20 (end of life, no fix
   available) to Node.js 24.22.1, which fixes the Node.js October 2026 security
   releases (including a remote code execution bug in the Brotli decoder and two

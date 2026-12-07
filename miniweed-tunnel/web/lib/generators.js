@@ -87,7 +87,7 @@ fi
 
 apt-get -o DPkg::Lock::Timeout=300 update -qq
 echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-set-selections
-echo iptables-persistent iptables-persistent/autosave_v6 boolean false | debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
 apt-get -o DPkg::Lock::Timeout=300 install -y -qq wireguard iptables iptables-persistent fail2ban unattended-upgrades
 
 PUBLIC_IF=$(ip route show default | awk '/default/{print $5; exit}')
@@ -111,8 +111,14 @@ WG_PORT=${selected.port}
 WG_CLIENT_IP=${clientIp}
 
 mkdir -p /root/miniweed-backups
-BACKUP_FILE="/root/miniweed-backups/iptables-before-$(date +%s).rules"
-iptables-save > "$BACKUP_FILE"
+BACKUP_TS=$(date +%s)
+iptables-save > "/root/miniweed-backups/iptables-before-$BACKUP_TS.rules"
+
+HAS_IPV6=0
+if [ -f /proc/net/if_inet6 ] && ip6tables -w -L -n >/dev/null 2>&1; then
+  HAS_IPV6=1
+  ip6tables-save > "/root/miniweed-backups/ip6tables-before-$BACKUP_TS.rules"
+fi
 
 cat > /root/miniweed-rollback-firewall.sh <<'ROLLBACKEOF'
 #!/bin/bash
@@ -123,6 +129,10 @@ if [ -z "$LATEST" ]; then
   exit 1
 fi
 iptables-restore < "$LATEST"
+LATEST_V6=$(echo "$LATEST" | sed 's#/iptables-before-#/ip6tables-before-#')
+if [ -f "$LATEST_V6" ] && command -v ip6tables-restore >/dev/null 2>&1; then
+  ip6tables-restore < "$LATEST_V6"
+fi
 echo "Restaurado firewall desde $LATEST"
 ROLLBACKEOF
 chmod 700 /root/miniweed-rollback-firewall.sh
@@ -179,6 +189,35 @@ iptables -w -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-
 
 iptables -w -P INPUT DROP
 iptables -w -P FORWARD DROP
+
+# IPv6: the tunnel only carries IPv4 (nothing is DNAT-ed on v6), but with ufw
+# disabled a VPS with IPv6 would be left unfiltered on v6. Same INPUT policy:
+# SSH plus the ICMPv6 that IPv6 needs to work (neighbour discovery, router
+# advertisements, path MTU) and DHCPv6 replies for providers that use it.
+# Nothing is forwarded on v6.
+if [ "$HAS_IPV6" = 1 ]; then
+  ip6tables -w -P INPUT ACCEPT
+  ip6tables -w -P FORWARD ACCEPT
+  ip6tables -w -P OUTPUT ACCEPT
+  ip6tables -w -F
+  ip6tables -w -X
+
+  ip6tables -w -A INPUT -i lo -j ACCEPT
+  ip6tables -w -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  ICMP6_TYPES="destination-unreachable packet-too-big time-exceeded parameter-problem"
+  ICMP6_TYPES="$ICMP6_TYPES router-solicitation router-advertisement neighbour-solicitation neighbour-advertisement"
+  for ICMP6_TYPE in $ICMP6_TYPES; do
+    ip6tables -w -A INPUT -p ipv6-icmp --icmpv6-type "$ICMP6_TYPE" -j ACCEPT
+  done
+  ip6tables -w -A INPUT -p ipv6-icmp --icmpv6-type echo-request -m limit --limit 10/second --limit-burst 20 -j ACCEPT
+  ip6tables -w -A INPUT -p udp -s fe80::/10 --sport 547 --dport 546 -j ACCEPT
+  ip6tables -w -A INPUT -p tcp --dport "$SSH_PORT" -j ACCEPT
+
+  ip6tables -w -P INPUT DROP
+  ip6tables -w -P FORWARD DROP
+
+  ip6tables-save > /etc/iptables/rules.v6
+fi
 
 iptables-save > /etc/iptables/rules.v4
 systemctl enable netfilter-persistent >/dev/null 2>&1 || true

@@ -31,7 +31,7 @@ The app is compatible with both umbrelOS 1.x and 2.x:
   only new surface: unauthenticated by design (umbreld fetches it without
   cookies) and secret-free (status text, healthy-service count, public domain).
 
-The manifest `port` stays at 3019 (unique in the store; the container keeps
+The manifest `port` is 3026 (unique in the store; the container keeps
 listening on `APP_PORT` 3016),
 and a new unauthenticated `/api/widget` endpoint powers an optional
 `three-stats` home-screen widget (tunnel status, healthy services, public
@@ -81,7 +81,7 @@ privileged action happens only on the user's own server, never on the Umbrel hos
   and applies to every app; on 1.x the stricter `app_proxy`-only rule remains.
 
 **Backups.** `backupIgnore` excludes only regenerable data (Let's Encrypt
-certificates under `caddy/data/` and health snapshots). Tunnel configuration and
+certificates under `data/caddy/data/` and health snapshots). Tunnel configuration and
 WireGuard keys are always backed up, and the app regenerates its proxy config
 from saved settings on startup, so a restore never leaves the proxy waiting on
 a missing Caddyfile.

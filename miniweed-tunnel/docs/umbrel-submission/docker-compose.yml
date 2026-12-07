@@ -1,6 +1,7 @@
 # docker-compose.yml for the OFFICIAL Umbrel App Store submission.
-# Identical to the community-store compose (../../docker-compose.yml); both are
-# kept in sync. All images are pinned by their multi-arch digest.
+# Same services, images and hardening as ../../docker-compose.yml, except that
+# Caddy's folders live under data/ (manifest `storage: dataRoot: data`).
+# All images are pinned by their multi-arch digest.
 
 version: "3.7"
 
@@ -25,11 +26,11 @@ services:
       - no-new-privileges:true
     volumes:
       - ${APP_DATA_DIR}/data:/data
-      - ${APP_DATA_DIR}/caddy/data:/caddy-data
+      - ${APP_DATA_DIR}/data/caddy/data:/caddy-data
     environment:
       - DATA_DIR=/data
       - CADDYFILE_PATH=/caddy-data/Caddyfile
-      - WG_API_HOST=wg
+      - WG_API_HOST=miniweed-tunnel_wg_1
       - WG_API_TOKEN=${TUNNEL_WG_TOKEN}
       - PORT=3016
       - APP_SEED=${APP_SEED}
@@ -50,8 +51,8 @@ services:
     depends_on:
       - wg
     volumes:
-      - ${APP_DATA_DIR}/caddy/data:/data/caddy
-      - ${APP_DATA_DIR}/caddy/config:/config
+      - ${APP_DATA_DIR}/data/caddy/data:/data/caddy
+      - ${APP_DATA_DIR}/data/caddy/config:/config
     environment:
       - XDG_DATA_HOME=/data/caddy
       - WG_API_TOKEN=${TUNNEL_WG_TOKEN}
