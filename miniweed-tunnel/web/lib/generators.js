@@ -112,7 +112,8 @@ WG_CLIENT_IP=${clientIp}
 
 mkdir -p /root/miniweed-backups
 BACKUP_TS=$(date +%s)
-iptables-save > "/root/miniweed-backups/iptables-before-$BACKUP_TS.rules"
+BACKUP_FILE="/root/miniweed-backups/iptables-before-$BACKUP_TS.rules"
+iptables-save > "$BACKUP_FILE"
 
 HAS_IPV6=0
 if [ -f /proc/net/if_inet6 ] && ip6tables -w -L -n >/dev/null 2>&1; then

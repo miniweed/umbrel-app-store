@@ -506,6 +506,33 @@ describe('api hardening', () => {
     expect(script.indexOf('rules.v6')).toBeLessThan(script.indexOf('systemctl restart netfilter-persistent'));
   });
 
+  test('VPS script only uses shell variables it defines (set -u safety)', () => {
+    const mod = require('../server');
+    const script = mod._internals.generateVpsScript(
+      { publicKey: 'A'.repeat(43) + '=', presharedKey: 'B'.repeat(43) + '=' },
+      { id: 'vps-a', name: 'A', ip: '203.0.113.7', port: 51820, pubKey: 'C'.repeat(43) + '=' }
+    );
+    // Quoted heredocs ('EOF') are not expanded by bash: skip their bodies.
+    const lines = script.split('\n');
+    const expanded = [];
+    let quotedEnd = null;
+    for (const line of lines) {
+      if (quotedEnd) { if (line.trim() === quotedEnd) quotedEnd = null; continue; }
+      const m = line.match(/<<'([A-Z0-9_]+)'/);
+      if (m) quotedEnd = m[1];
+      expanded.push(line);
+    }
+    const body = expanded.join('\n');
+    const used = new Set([...body.matchAll(/\$\{?([A-Z][A-Z0-9_]*)/g)].map(m => m[1]));
+    const defined = new Set([
+      ...[...script.matchAll(/(?:^|[\s;(])([A-Z][A-Z0-9_]*)=/gm)].map(m => m[1]),
+      ...[...script.matchAll(/\bfor ([A-Z][A-Z0-9_]*) in/g)].map(m => m[1]),
+      'PATH'
+    ]);
+    const undefinedVars = [...used].filter(v => !defined.has(v));
+    expect(undefinedVars).toEqual([]);
+  });
+
   test('VPS script generator sanitizes invalid tunnel IPs (M4 defense in depth)', () => {
     const mod = require('../server');
     const script = mod._internals.generateVpsScript(

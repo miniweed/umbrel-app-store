@@ -41,7 +41,7 @@ manifest stays on 3016 so existing users keep their URL; the container port
       with `.gitkeep`
 - [x] `app_proxy` uses framework defaults (Umbrel auth is enabled by default;
       `PROXY_AUTH_ADD` is not set)
-- [x] Manifest (`umbrel-app.yml`) with `version: "1.7.3"`, `gallery: []`,
+- [x] Manifest (`umbrel-app.yml`) with `version: "1.7.4"`, `gallery: []`,
       `releaseNotes: ""`, `backupIgnore`, `submitter`, `submission`
 - [x] `docker-compose.yml` with all images pinned by multi-arch digest
 - [x] App tested end-to-end on real umbrelOS (tunnel + HTTPS working), plus
@@ -53,8 +53,8 @@ manifest stays on 3016 so existing users keep their URL; the container port
 
 ## Image digests (verify against ghcr.io before re-pinning)
 
-- `ghcr.io/miniweed/umbrel-tunnel-web:1.7.3` (rebuild + repin before pushing the PR update)
-  `sha256:077074ffbb3b8ecdd0fb082ffc8ff92cbe36dd1a3bedd50a7030448c82a9e648`
+- `ghcr.io/miniweed/umbrel-tunnel-web:1.7.4` (rebuild + repin before pushing the PR update)
+  `<TBD — publish-images.yml will produce it on the next version bump>`
 - `ghcr.io/miniweed/umbrel-tunnel-wg:1.0.6` (unchanged)
   `sha256:22fbcbc01c31ec70c623ac670f195353c5fa37525ccecb18be86d9df2ed87469`
 - `caddy:2.8-alpine` (unchanged)

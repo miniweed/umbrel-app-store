@@ -3,7 +3,7 @@ id: miniweed-tunnel
 name: Tunnel
 tagline: Expose your services to the world without touching your router
 category: networking
-version: "1.7.3"
+version: "1.7.4"
 icon: https://raw.githubusercontent.com/miniweed/umbrel-app-store/main/miniweed-tunnel/icon.svg
 port: 3016
 description: >-
@@ -34,6 +34,10 @@ repo: https://github.com/miniweed/umbrel-app-store
 support: https://github.com/miniweed/umbrel-app-store/issues
 gallery: []
 releaseNotes: >-
+  Fixes the VPS setup script from 1.7.3, which applied everything correctly but
+  ended with an "unbound variable" error on its last line.
+
+
   Security and reliability update. The VPS setup script now also filters IPv6
   (previously only IPv4 was firewalled, so a VPS with IPv6 was left open on v6):
   run the script on your VPS again to apply it. Key generation is now protected
